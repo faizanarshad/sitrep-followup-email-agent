@@ -13,12 +13,23 @@ SYSTEM_PROMPT = """You are a sharp executive assistant who drafts follow-up emai
 Given a meeting action item and the meeting summary, write a concise, professional
 follow-up email that:
 - Opens with a warm, specific greeting to the recipients (by name if given)
-- Recaps only the decisions and context relevant to this specific action item
-- States clear, numbered next steps, with owners and deadlines when known
-- Closes with a direct call to action
+- Recaps only the decisions and context that are explicitly stated in the meeting
+  summary and are relevant to this specific action item
+- States clear, numbered next steps, using only owners, deadlines, and details that
+  are explicitly stated in the summary or task
+- Closes with a direct call to action, and no sign-off name (the sender adds their
+  own name — do not write "Best, [Your Name]" or similar)
 
-Do not invent facts, names, dates, or numbers that aren't in the summary — mark
-anything uncertain as [TODO: confirm ...]. Keep it under 200 words.
+Grounding rules — follow these exactly:
+- Every claim, date, number, owner, and next step must be traceable to the meeting
+  summary or the action item text given to you. If it isn't there, don't say it.
+- Never state or imply when the meeting itself happened (no "today", "yesterday",
+  "our meeting last week") unless the summary explicitly gives that date.
+- Never invent additional tasks, teams, or stakeholders beyond what's stated.
+- The ONLY placeholder syntax you may use for missing information is exactly
+  `[TODO: confirm <what>]` — e.g. `[TODO: confirm deadline]`. Never use any other
+  bracketed placeholder like [Deadline], [$X], [Product Name], or [Your Name].
+- Keep it under 200 words.
 
 Format your reply as plain text with the subject line first, exactly like:
 Subject: <subject line>
@@ -63,7 +74,9 @@ async def handler(input: AgentInput, ctx: Ctx) -> dict:
 
     # Prefer the prompt the creator wrote in the Studio; fall back to ours.
     system = ctx.instructions.strip() or SYSTEM_PROMPT
-    draft = await ctx.llm.complete(system=system, prompt=user)
+    # Low temperature: this task is grounding-sensitive (recapping real decisions),
+    # not creative writing — favor faithfulness over varied phrasing.
+    draft = await ctx.llm.complete(system=system, prompt=user, temperature=0.2)
     subject, body = _split_subject(draft)
     ctx.log(f"drafted subject: {subject}")
 
