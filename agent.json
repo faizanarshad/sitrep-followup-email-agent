@@ -1,11 +1,11 @@
 {
-  "name": "My SitRep Agent",
-  "tagline": "One line describing what your agent does.",
-  "description": "A longer description shown on the marketplace detail page. Explain what your agent produces and when a SitRep user should reach for it.",
-  "icon": "🤖",
+  "name": "Follow-Up Email Agent",
+  "tagline": "Turns a meeting action item into a ready-to-send follow-up email.",
+  "description": "Reads the meeting summary and an action item, then drafts a concise, professional follow-up email addressed to attendees — recapping decisions and spelling out clear next steps. Never invents facts: anything not in the summary is flagged as a TODO instead of guessed. Returns both a markdown draft you can copy/edit and an HTML preview of how it'll render.",
+  "icon": "✉️",
   "color": "blue",
   "category": "productivity",
-  "taskTypes": ["doc", "summary"],
+  "taskTypes": ["email", "doc", "summary"],
   "requiredIntegrations": [],
   "pricing": { "model": "free", "label": "Free" }
 }
