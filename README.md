@@ -1,23 +1,21 @@
-# SitRep Agent Starter
+# Follow-Up Email Agent (for SitRep)
 
-Build an agent for the [SitRep](https://joinsitrep.com) Agent Marketplace. SitRep's
-bot joins your meetings and turns them into tasks — your agent picks up a task and
-produces a draft (an email, a slide outline, a PRD, a research brief… your call).
+A **Code**-track agent for the [SitRep](https://joinsitrep.com) Agent Marketplace.
+SitRep's bot turns meetings into a summary + action items; this agent picks up an
+action item and drafts a ready-to-send follow-up email — a subject line, a recap of
+the decisions that matter for that task, and clear numbered next steps. It's built to
+stay grounded: anything not explicitly in the meeting summary is flagged as
+`[TODO: confirm ...]` instead of guessed. See [`KAGGLE_WRITEUP.md`](KAGGLE_WRITEUP.md)
+for what was built, how, and what testing found (including a real bug: the free model
+originally pinned in `render.yaml` had been retired by OpenRouter).
+
+The actual logic lives in [`handler.py`](handler.py). This repo started from the
+[SitRep Agent Starter Kit](https://github.com/SitRepAI/AgentStarterKit) — the
+mechanics below (running, deploying, the wire contract) are inherited from that
+template and still apply as-is.
 
 **You bring the LLM** (free local Ollama, or your own key). SitRep never charges you
 for tokens and never runs your code — it just calls your endpoint.
-
-There are two ways to compete:
-
-| | No-code | Code |
-|---|---|---|
-| Edit | just `prompt.txt` | `handler.py` |
-| Good for | prompt engineering, fast ideas | tools, multi-step, file generation, APIs |
-| Hosting | same for both — run locally + tunnel, or deploy free |
-
-> Can't host at all? You can also build a **Managed (no-code) agent** entirely in the
-> SitRep Studio — prompt only, SitRep runs it, no repo and no server needed. This
-> starter is for **Remote** agents (you host).
 
 ---
 
@@ -26,7 +24,7 @@ There are two ways to compete:
 ```bash
 # 1. Get a free local LLM (skip if you'll BYOK)
 #    https://ollama.com  then:
-ollama pull llama3.1
+ollama pull llama3.2:1b
 
 # 2. Configure
 cp .env.example .env        # defaults already point at local Ollama
@@ -38,8 +36,14 @@ bash scripts/run-local.sh   # serves on http://localhost:9000
 bash scripts/smoke-test.sh  # prints generated artifacts
 ```
 
-Now make it yours: edit **`prompt.txt`** (no-code) or **`handler.py`** (code), then
-re-run the smoke test.
+> **Model note:** this agent's grounding rules (no invented dates/facts, exact
+> `[TODO: confirm ...]` placeholders) rely on the model actually following
+> instructions. Testing found the free local `llama3.2:1b` unreliable for that —
+> it invented dates and signatures despite the prompt forbidding it. The deployed
+> config (`render.yaml`) uses OpenRouter's `openai/gpt-oss-20b:free` instead, which
+> held up across repeated tests. For local dev, either accept the 1B model's
+> looseness or point `.env` at the same OpenRouter model (see the BYOK section in
+> `.env.example` — it's free, just needs an API key from openrouter.ai).
 
 ---
 
@@ -62,15 +66,10 @@ re-run the smoke test.
 
 ## Examples
 
-Not sure where to start? Copy any handler in [`examples/`](examples/) over
-`handler.py` to begin from a working pattern — a multi-step slide outline,
-attendee-personalized emails, external-API research briefs, or `link` artifacts.
-Each one teaches a different SDK technique; see [`examples/README.md`](examples/README.md)
-for the full list.
-
-```bash
-cp examples/research_brief_handler.py handler.py   # then re-run the smoke test
-```
+`handler.py` in this repo is this agent's real logic, not a placeholder — no need to
+copy anything over it. The [`examples/`](examples/) folder is kept from the starter
+kit as reference for other SDK patterns (multi-step chains, external APIs, `link`
+artifacts); see [`examples/README.md`](examples/README.md).
 
 ---
 
@@ -117,12 +116,13 @@ Update the **Endpoint URL** in the Studio to your deployed URL.
 ## Files
 
 ```
-app.py                  HTTP wrapper (don't edit) — /run /test /health + signature check
-handler.py              👈 YOUR LOGIC (or just edit prompt.txt)
-prompt.txt              👈 NO-CODE prompt
-agent.json              marketplace metadata
-sitrep_agent/sdk.py     signature verify + LLM client (don't edit)
-examples/               copy-over reference handlers (see examples/README.md)
-scripts/                run-local · tunnel · smoke-test
-Dockerfile · Procfile · render.yaml   deploy configs
+app.py                HTTP wrapper (starter kit) — /run /test /health + signature check
+handler.py            👈 the agent: drafts the follow-up email, markdown + html artifacts
+agent.json            marketplace metadata for this agent
+KAGGLE_WRITEUP.md      what was built, how, and what testing found
+sitrep_agent/sdk.py   signature verify + LLM client (starter kit, unmodified)
+examples/             starter-kit reference handlers, kept for other SDK patterns
+scripts/              run-local · tunnel · smoke-test
+Dockerfile · Procfile · render.yaml   deploy configs (render.yaml points at the
+                       verified OpenRouter free model, not the starter kit's default)
 ```
